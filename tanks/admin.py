@@ -1,3 +1,8 @@
 from django.contrib import admin
+from .models import TankInventory
 
-# Register your models here.
+
+@admin.register(TankInventory)
+class TankInventoryAdmin(admin.ModelAdmin):
+    list_display = ("id", "name", "current_volume", "updated_by", "updated_at")
+    search_fields = ("name", "notes")
