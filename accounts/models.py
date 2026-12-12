@@ -109,4 +109,4 @@ class SubscriberProfile(models.Model):
         verbose_name_plural = "ملفات السكان"
 
     def __str__(self):
-        return f"{self.user.full_name} - شقة {self.apartment_number}"
+        return f"{self.user.full_name} - شقة {self.apartment_number}" 

@@ -4,6 +4,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView
 from .serializers import ChangePasswordSerializer, PhoneTokenObtainPairSerializer
+from django.shortcuts import get_object_or_404
+from .models import User
+from .permissions import IsAdminCoAdminOrSelf, IsAdminOrCoAdmin, IsAdminRole
+from .serializers import SubscriberCreateSerializer, SubscriberListSerializer
 
 
 class PhoneTokenObtainPairView(TokenObtainPairView):
@@ -48,3 +52,39 @@ class MeView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+
+
+class SubscriberListCreateView(APIView):
+    def get_permissions(self):
+        if self.request.method == "POST":
+            return [IsAdminRole()]
+        return [IsAdminOrCoAdmin()]
+
+    def get(self, request):
+        subscribers = (
+            User.objects.filter(role=User.Role.SUBSCRIBER)
+            .select_related("subscriber_profile", "water_meter", "wallet")
+            .order_by("id")
+        )
+        serializer = SubscriberListSerializer(subscribers, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def post(self, request):
+        serializer = SubscriberCreateSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        result_data = serializer.save()
+        return Response(result_data, status=status.HTTP_201_CREATED)
+
+
+class SubscriberDetailView(APIView):
+    permission_classes = [IsAdminCoAdminOrSelf]
+
+    def get(self, request, pk):
+        subscriber = get_object_or_404(
+            User.objects.select_related("subscriber_profile", "water_meter", "wallet"),
+            pk=pk,
+            role=User.Role.SUBSCRIBER,
+        )
+        self.check_object_permissions(request, subscriber)
+        serializer = SubscriberListSerializer(subscriber)
+        return Response(serializer.data, status=status.HTTP_200_OK)
