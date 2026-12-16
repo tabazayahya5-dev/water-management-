@@ -8,8 +8,8 @@ urlpatterns = [
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
     path("api/", include("accounts.urls")),
     path("api/meters/", include("meters.urls")),
+    path("api/billing/", include("billing.urls")),
     # لاحقاً نضيف بقية التطبيقات بنفس الطريقة:
-    # path("api/billing/", include("billing.urls")),
     # path("api/tanks/", include("tanks.urls")),
     # path("api/notifications/", include("notifications.urls")),
     # path("api/audit/", include("audit.urls")),
