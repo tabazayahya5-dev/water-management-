@@ -9,8 +9,7 @@ urlpatterns = [
     path("api/", include("accounts.urls")),
     path("api/meters/", include("meters.urls")),
     path("api/billing/", include("billing.urls")),
-    # لاحقاً نضيف بقية التطبيقات بنفس الطريقة:
-    # path("api/tanks/", include("tanks.urls")),
-    # path("api/notifications/", include("notifications.urls")),
-    # path("api/audit/", include("audit.urls")),
+    path("api/tanks/", include("tanks.urls")),
+    path("api/notifications/", include("notifications.urls")),
+    path("api/audit/", include("audit.urls")),
 ]
