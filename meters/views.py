@@ -1,7 +1,10 @@
 from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import OpenApiTypes, extend_schema
 from rest_framework import status
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
 from accounts.permissions import IsAdminOrCoAdmin, IsAdminRole
 from .models import ConsumptionRecord, PricingConfig, WaterMeter
 from .serializers import (
@@ -10,11 +13,12 @@ from .serializers import (
     PricingConfigSerializer,
 )
 
+
 class PricingConfigView(APIView):
     def get_permissions(self):
-        if self.request.method == "PATCH" :
+        if self.request.method == "PATCH":
             return [IsAdminRole()]
-        return [IsAdminOrCoAdmin]
+        return [IsAdminOrCoAdmin()]
 
     def _get_or_create_config(self):
         config = PricingConfig.objects.order_by("-id").first()
@@ -22,21 +26,25 @@ class PricingConfigView(APIView):
             config = PricingConfig.objects.create(default_cup_price="0.00")
         return config
 
-    def get(self , request):
+    @extend_schema(responses={200: PricingConfigSerializer})
+    def get(self, request):
         config = self._get_or_create_config()
         serializer = PricingConfigSerializer(config)
-        return Response(serializer.data , status=status.HTTP_200_OK)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
-    def patch(self , request):
+    @extend_schema(request=PricingConfigSerializer, responses={200: PricingConfigSerializer})
+    def patch(self, request):
         config = self._get_or_create_config()
-        serializer = PricingConfigSerializer(config , data=request.data, partial=True)
+        serializer = PricingConfigSerializer(config, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
-        return Response(serializer.data , status= status.HTTP_200_OK)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
 
 class SubscriberLastReadingView(APIView):
     permission_classes = [IsAdminOrCoAdmin]
 
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request, subscriber_id):
         meter = get_object_or_404(
             WaterMeter.objects.select_related("subscriber"),
@@ -59,13 +67,14 @@ class SubscriberLastReadingView(APIView):
             status=status.HTTP_200_OK,
         )
 
+
 class ConsumptionListCreateView(APIView):
     def get_permissions(self):
         if self.request.method == "POST":
             return [IsAdminOrCoAdmin()]
-        from rest_framework.permissions import IsAuthenticated
         return [IsAuthenticated()]
 
+    @extend_schema(responses={200: ConsumptionRecordSerializer(many=True)})
     def get(self, request):
         queryset = (
             ConsumptionRecord.objects.select_related("meter", "meter__subscriber")
@@ -77,6 +86,7 @@ class ConsumptionListCreateView(APIView):
         serializer = ConsumptionRecordSerializer(queryset, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+    @extend_schema(request=ConsumptionCreateSerializer, responses={201: ConsumptionRecordSerializer})
     def post(self, request):
         serializer = ConsumptionCreateSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)

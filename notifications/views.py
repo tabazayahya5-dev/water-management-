@@ -1,5 +1,6 @@
 from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
+from drf_spectacular.utils import extend_schema
 from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -26,6 +27,11 @@ class NotificationListView(generics.ListAPIView):
 class NotificationMarkSentView(APIView):
     permission_classes = [IsAuthenticated, IsAdminOrCoAdmin]
 
+    @extend_schema(
+        request=None,
+        responses={200: NotificationLogSerializer},
+        description="تأكيد إرسال الإشعار وتحديث حالته إلى مرسل وتسجيل العملية في سجل التدقيق.",
+    )
     def patch(self, request, pk):
         notification = get_object_or_404(
             NotificationLog.objects.select_related("recipient"), pk=pk

@@ -1,13 +1,18 @@
+from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import OpenApiTypes, extend_schema
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView
-from .serializers import ChangePasswordSerializer, PhoneTokenObtainPairSerializer
-from django.shortcuts import get_object_or_404
 from .models import User
 from .permissions import IsAdminCoAdminOrSelf, IsAdminOrCoAdmin, IsAdminRole
-from .serializers import SubscriberCreateSerializer, SubscriberListSerializer
+from .serializers import (
+    ChangePasswordSerializer,
+    PhoneTokenObtainPairSerializer,
+    SubscriberCreateSerializer,
+    SubscriberListSerializer,
+)
 
 
 class PhoneTokenObtainPairView(TokenObtainPairView):
@@ -17,6 +22,7 @@ class PhoneTokenObtainPairView(TokenObtainPairView):
 class ChangePasswordView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(request=ChangePasswordSerializer, responses={200: OpenApiTypes.OBJECT})
     def post(self, request):
         serializer = ChangePasswordSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
@@ -30,6 +36,7 @@ class ChangePasswordView(APIView):
 class MeView(APIView):
     permission_classes = [IsAuthenticated]
 
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request):
         user = request.user
         profile_data = None
@@ -60,6 +67,7 @@ class SubscriberListCreateView(APIView):
             return [IsAdminRole()]
         return [IsAdminOrCoAdmin()]
 
+    @extend_schema(responses={200: SubscriberListSerializer(many=True)})
     def get(self, request):
         subscribers = (
             User.objects.filter(role=User.Role.SUBSCRIBER)
@@ -69,6 +77,7 @@ class SubscriberListCreateView(APIView):
         serializer = SubscriberListSerializer(subscribers, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
+    @extend_schema(request=SubscriberCreateSerializer, responses={201: SubscriberListSerializer})
     def post(self, request):
         serializer = SubscriberCreateSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
@@ -79,6 +88,7 @@ class SubscriberListCreateView(APIView):
 class SubscriberDetailView(APIView):
     permission_classes = [IsAdminCoAdminOrSelf]
 
+    @extend_schema(responses={200: SubscriberListSerializer})
     def get(self, request, pk):
         subscriber = get_object_or_404(
             User.objects.select_related("subscriber_profile", "water_meter", "wallet"),

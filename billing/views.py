@@ -1,12 +1,18 @@
+from decimal import Decimal
+from django.db.models import Sum
+from drf_spectacular.utils import OpenApiTypes, extend_schema
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from accounts.permissions import IsAdminOrCoAdmin , IsAdminRole
-from .models import Payment  , TreasuryTransaction
-from .serializers import PaymentCreateSerializer, PaymentListSerializer , ExpenseCreateSerializer , TreasuryTransactionSerializer
-from decimal import Decimal
-from django.db.models import Sum
+from accounts.permissions import IsAdminOrCoAdmin, IsAdminRole
+from .models import Payment, TreasuryTransaction
+from .serializers import (
+    PaymentCreateSerializer,
+    PaymentListSerializer,
+    ExpenseCreateSerializer,
+    TreasuryTransactionSerializer,
+)
 
 
 class PaymentListCreateView(APIView):
@@ -15,25 +21,29 @@ class PaymentListCreateView(APIView):
             return [IsAdminOrCoAdmin()]
         return [IsAuthenticated()]
 
-    def get(self , request):
+    @extend_schema(responses={200: PaymentListSerializer(many=True)})
+    def get(self, request):
         queryset = (
-            Payment.objects.select_related("wallet" , "wallet__subscriber" , "recorded_by").order_by("-id")
+            Payment.objects.select_related("wallet", "wallet__subscriber", "recorded_by").order_by("-id")
         )
         if request.user.role == "SUBSCRIBER":
-            queryset  = queryset.filter(wallet__subscriber = request.user)
+            queryset = queryset.filter(wallet__subscriber=request.user)
 
-        serializer = PaymentListSerializer(queryset , many=True)
-        return Response(serializer.data , status=status.HTTP_200_OK)
+        serializer = PaymentListSerializer(queryset, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
-    def post(self , request):
-        serializer = PaymentCreateSerializer(data = request.data , context={"request": request})
+    @extend_schema(request=PaymentCreateSerializer, responses={201: PaymentListSerializer})
+    def post(self, request):
+        serializer = PaymentCreateSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         result_data = serializer.save()
-        return Response(result_data , status=status.HTTP_201_CREATED)
+        return Response(result_data, status=status.HTTP_201_CREATED)
 
 
 class ExpenseCreateView(APIView):
     permission_classes = [IsAdminOrCoAdmin]
+
+    @extend_schema(request=ExpenseCreateSerializer, responses={201: TreasuryTransactionSerializer})
     def post(self, request):
         serializer = ExpenseCreateSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
@@ -43,6 +53,8 @@ class ExpenseCreateView(APIView):
 
 class TreasurySummaryView(APIView):
     permission_classes = [IsAdminOrCoAdmin]
+
+    @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request):
         transactions = (
             TreasuryTransaction.objects.select_related("recorded_by").order_by("-id")
@@ -50,11 +62,11 @@ class TreasurySummaryView(APIView):
 
         cash_in_total = (
             transactions.filter(transaction_type=TreasuryTransaction.TransactionType.CASH_IN)
-            .aggregate(total=Sum("amount"))["total"]or Decimal("0.00")
+            .aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
         )
         cash_out_total = (
             transactions.filter(transaction_type=TreasuryTransaction.TransactionType.CASH_OUT)
-            .aggregate(total=Sum("amount"))["total"]or Decimal("0.00")
+            .aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
         )
         net_balance = (cash_in_total - cash_out_total).quantize(Decimal("0.01"))
 
