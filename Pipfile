@@ -10,6 +10,7 @@ djangorestframework-simplejwt = "*"
 django-filter = "*"
 drf-spectacular = "*"
 python-decouple = "*"
+psycopg = {extras = ["binary"], version = "*"}
 
 [dev-packages]
 pytest = "*"
