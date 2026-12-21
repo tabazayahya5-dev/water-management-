@@ -12,6 +12,8 @@ drf-spectacular = "*"
 python-decouple = "*"
 psycopg = {extras = ["binary"], version = "*"}
 django-cors-headers = "*"
+gunicorn = "*"
+whitenoise = "*"
 
 [dev-packages]
 pytest = "*"
@@ -19,4 +21,4 @@ pytest-django = "*"
 
 [requires]
 python_version = "3.13"
-python_full_version = "3.13.2"
+python_full_version = "3.13"
