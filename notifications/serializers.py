@@ -1,3 +1,4 @@
+from drf_spectacular.utils import OpenApiTypes, extend_schema_field
 from rest_framework import serializers
 from .models import NotificationLog
 
@@ -29,8 +30,10 @@ class NotificationLogSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
+    @extend_schema_field(OpenApiTypes.URI)
     def get_sms_url(self, obj):
         return obj.get_sms_url()
 
+    @extend_schema_field(OpenApiTypes.URI)
     def get_whatsapp_url(self, obj):
         return obj.get_whatsapp_url()

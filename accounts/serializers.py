@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from drf_spectacular.utils import OpenApiTypes, extend_schema_field
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from meters.models import WaterMeter
@@ -119,22 +120,27 @@ class SubscriberListSerializer(serializers.ModelSerializer):
             "wallet_balance",
         ]
 
+    @extend_schema_field(OpenApiTypes.STR)
     def get_apartment_number(self, obj):
         profile = getattr(obj, "subscriber_profile", None)
         return profile.apartment_number if profile else None
 
+    @extend_schema_field(OpenApiTypes.STR)
     def get_floor_number(self, obj):
         profile = getattr(obj, "subscriber_profile", None)
         return profile.floor_number if profile else None
 
+    @extend_schema_field(OpenApiTypes.STR)
     def get_meter_number(self, obj):
         meter = getattr(obj, "water_meter", None)
         return meter.meter_number if meter else None
 
+    @extend_schema_field(OpenApiTypes.DECIMAL)
     def get_last_reading(self, obj):
         meter = getattr(obj, "water_meter", None)
         return meter.last_reading if meter else None
 
+    @extend_schema_field(OpenApiTypes.DECIMAL)
     def get_wallet_balance(self, obj):
         wallet = getattr(obj, "wallet", None)
         return wallet.balance if wallet else None
