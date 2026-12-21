@@ -11,6 +11,7 @@ django-filter = "*"
 drf-spectacular = "*"
 python-decouple = "*"
 psycopg = {extras = ["binary"], version = "*"}
+django-cors-headers = "*"
 
 [dev-packages]
 pytest = "*"
