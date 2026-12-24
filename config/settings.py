@@ -210,7 +210,13 @@ CORS_ALLOWED_ORIGINS = config(
     default='http://127.0.0.1:3000,http://localhost:3000',
     cast=Csv(),
 )
-CORS_ALLOW_CREDENTIALS = True   
+CORS_ALLOW_CREDENTIALS = True  
+
+CSRF_TRUSTED_ORIGINS = config(
+    'CSRF_TRUSTED_ORIGINS',
+    default='',
+    cast=Csv(),
+)
 
 
 SIMPLE_JWT = {
