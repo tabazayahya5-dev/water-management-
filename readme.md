@@ -6,10 +6,12 @@ Backend REST API for managing building water consumption, subscriber ledgers, tr
 
 - **Framework:** Django 6.1.3, Django REST Framework
 - **Database:** PostgreSQL (`psycopg[binary]`)
+- **WSGI & Static Files:** Gunicorn, WhiteNoise
+- **Dependency & Container Tooling:** Pipenv, Docker, Docker Compose
 - **Authentication:** SimpleJWT (`ACCESS` / `REFRESH`, rotation & blacklist enabled)
 - **Filtering & Docs:** `django-filter`, `drf-spectacular` (OpenAPI 3 / Swagger UI)
 - **CORS & Config:** `django-cors-headers`, `python-decouple`
-- **Testing:** `pytest`
+- **Testing & CI:** `pytest`, GitHub Actions (`.github/workflows/ci.yml`)
 
 ## Project Modules
 
@@ -48,6 +50,7 @@ Copy `.env.example` to `.env` and fill in your local or production values (never
 | `SECRET_KEY` | Strong random Django secret key | *required* |
 | `DEBUG` | Must be `False` when `ENVIRONMENT=production` | `False` |
 | `ALLOWED_HOSTS` | Comma-separated allowed hosts | `127.0.0.1,localhost` |
+| `CSRF_TRUSTED_ORIGINS` | Comma-separated trusted HTTPS origins (required for production admin) | `https://water-management-api.onrender.com` |
 | `DB_ENGINE` | Django DB engine | `django.db.backends.postgresql` |
 | `DB_NAME` | PostgreSQL database name | `water_management` |
 | `DB_USER` | PostgreSQL database user | `water_user` |
@@ -66,9 +69,9 @@ Copy `.env.example` to `.env` and fill in your local or production values (never
 
 1. **Install dependencies**
    ```bash
-   pip install -r requirements.txt
+   pipenv install --dev
    ```
-   *(Or use your active Pipenv / virtual environment.)*
+   *(Or install from your active virtual environment.)*
 
 2. **Create PostgreSQL database and user**
    ```sql
@@ -93,6 +96,13 @@ Copy `.env.example` to `.env` and fill in your local or production values (never
    ```bash
    python manage.py runserver
    ```
+
+## Docker & CI/CD
+
+- **Local containers:** `docker compose up --build` runs the API container with an isolated local PostgreSQL service and volume.
+- **GitHub Actions CI:** `.github/workflows/ci.yml` provisions PostgreSQL, runs migrations, and executes `pytest` on pushes and pull requests to `master` / `main`.
+- **Production deployment:** Deployed as a Docker Web Service on Render (`https://water-management-api.onrender.com`) connected to managed PostgreSQL on Aiven (`DB_SSLMODE=require`), with Render `Auto-Deploy` set to **After CI Checks Pass**.
+- **Migrations in production:** Database migrations are not applied automatically on container boot; run `python manage.py migrate --noinput` against Aiven with production environment variables whenever new migrations are introduced.
 
 ## Rate Limiting (Throttling)
 
@@ -121,7 +131,9 @@ python manage.py makemigrations --check --dry-run
 
 ## API Documentation
 
-When the server is running locally, interactive API documentation is provided by `drf-spectacular` (check `config/urls.py` for your mounted paths, typically `/api/schema/`, `/api/docs/`, or `/api/redoc/`).
+- **Production (Swagger UI):** `https://water-management-api.onrender.com/api/docs/`
+- **Production (Admin):** `https://water-management-api.onrender.com/admin/`
+- **Local:** When running locally, interactive API documentation is served by `drf-spectacular` (`/api/schema/`, `/api/docs/`, or `/api/redoc/`).
 
 ## Database Backup (PostgreSQL)
 
