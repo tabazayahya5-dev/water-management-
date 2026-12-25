@@ -85,7 +85,9 @@ jobs:
       - name: Run migrations and pytest
         env:
           SECRET_KEY: ci-secret-key-not-for-production
-          DEBUG: "False"
+          ENVIRONMENT: development
+          DEBUG: "True"
+          SECURE_SSL_REDIRECT: 'False'
           ALLOWED_HOSTS: "localhost,127.0.0.1"
           DB_ENGINE: django.db.backends.postgresql
           DB_NAME: water_management_ci
@@ -93,6 +95,7 @@ jobs:
           DB_PASSWORD: ci_password
           DB_HOST: 127.0.0.1
           DB_PORT: "5432"
+          DB_SSLMODE: disable
         run: |
           python manage.py migrate --noinput
           pytest -v
